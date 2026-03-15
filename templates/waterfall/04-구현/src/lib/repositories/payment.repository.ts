@@ -1,8 +1,9 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { Payment, CreditPackage } from '@/types';
 
 /** 츄르 패키지 목록 조회 */
 export async function listPackages(): Promise<CreditPackage[]> {
+  const adminDb = await getAdminDb();
   const snapshot = await adminDb
     .collection('creditPackages')
     .where('isActive', '==', true)
@@ -14,6 +15,7 @@ export async function listPackages(): Promise<CreditPackage[]> {
 
 /** 패키지 단건 조회 */
 export async function getPackageById(packageId: string): Promise<CreditPackage | null> {
+  const adminDb = await getAdminDb();
   const doc = await adminDb.collection('creditPackages').doc(packageId).get();
   if (!doc.exists) return null;
   return { id: doc.id, ...doc.data() } as CreditPackage;
@@ -21,6 +23,7 @@ export async function getPackageById(packageId: string): Promise<CreditPackage |
 
 /** 결제 기록 생성 */
 export async function createPayment(data: Omit<Payment, 'id'>): Promise<Payment> {
+  const adminDb = await getAdminDb();
   const docRef = await adminDb.collection('payments').add(data);
   return { id: docRef.id, ...data };
 }
@@ -41,11 +44,13 @@ export async function updatePaymentStatus(
     updates.refundedAt = new Date();
   }
 
+  const adminDb = await getAdminDb();
   await adminDb.collection('payments').doc(paymentId).update(updates);
 }
 
 /** 결제 내역 조회 */
 export async function getPaymentById(paymentId: string): Promise<Payment | null> {
+  const adminDb = await getAdminDb();
   const doc = await adminDb.collection('payments').doc(paymentId).get();
   if (!doc.exists) return null;
   return { id: doc.id, ...doc.data() } as Payment;

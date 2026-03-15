@@ -1,4 +1,4 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { CreditTransaction, CreditTransactionType, CreditType } from '@/types';
 
 /**
@@ -27,6 +27,7 @@ export async function recordTransaction(data: {
     createdAt: new Date(),
   };
 
+  const adminDb = await getAdminDb();
   const docRef = await adminDb
     .collection('users')
     .doc(data.userId)
@@ -41,6 +42,7 @@ export async function listTransactions(
   uid: string,
   limit = 50,
 ): Promise<CreditTransaction[]> {
+  const adminDb = await getAdminDb();
   const snapshot = await adminDb
     .collection('users')
     .doc(uid)

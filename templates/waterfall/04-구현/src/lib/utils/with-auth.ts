@@ -1,5 +1,5 @@
 import { type NextRequest } from 'next/server';
-import { adminAuth } from '@/lib/firebase/admin';
+import { getAdminAuth } from '@/lib/firebase/admin';
 import { errorResponse } from './api-response';
 
 export interface AuthenticatedUser {
@@ -28,6 +28,7 @@ export async function withAuth(
   const idToken = authHeader.slice(7);
 
   try {
+    const adminAuth = await getAdminAuth();
     const decoded = await adminAuth.verifyIdToken(idToken);
     return {
       uid: decoded.uid,

@@ -1,10 +1,11 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { GunghapResult, GunghapAnalysis, Pipeline } from '@/types';
 
 const COLLECTION = 'gunghap';
 
 /** 궁합 목록 조회 (사용자별) */
 export async function listGunghap(uid: string): Promise<GunghapResult[]> {
+  const adminDb = await getAdminDb();
   const snapshot = await adminDb
     .collection(COLLECTION)
     .where('userId', '==', uid)
@@ -16,6 +17,7 @@ export async function listGunghap(uid: string): Promise<GunghapResult[]> {
 
 /** 궁합 단건 조회 */
 export async function getGunghapById(gunghapId: string): Promise<GunghapResult | null> {
+  const adminDb = await getAdminDb();
   const doc = await adminDb.collection(COLLECTION).doc(gunghapId).get();
   if (!doc.exists) return null;
   return { id: doc.id, ...doc.data() } as GunghapResult;
@@ -48,6 +50,7 @@ export async function createGunghap(data: {
     updatedAt: now,
   };
 
+  const adminDb = await getAdminDb();
   const docRef = await adminDb.collection(COLLECTION).add(docData);
   return { id: docRef.id, ...docData } as GunghapResult;
 }
@@ -75,11 +78,13 @@ export async function updateGunghapPipeline(
     updates['pipeline.errorMessage'] = extra?.errorMessage ?? '분석 중 오류가 발생했습니다.';
   }
 
+  const adminDb = await getAdminDb();
   await adminDb.collection(COLLECTION).doc(gunghapId).update(updates);
 }
 
 /** 궁합 결제 완료 */
 export async function markGunghapAsPaid(gunghapId: string): Promise<void> {
+  const adminDb = await getAdminDb();
   await adminDb.collection(COLLECTION).doc(gunghapId).update({
     isPaid: true,
     paidAt: new Date(),
@@ -89,5 +94,6 @@ export async function markGunghapAsPaid(gunghapId: string): Promise<void> {
 
 /** 궁합 삭제 */
 export async function deleteGunghap(gunghapId: string): Promise<void> {
+  const adminDb = await getAdminDb();
   await adminDb.collection(COLLECTION).doc(gunghapId).delete();
 }

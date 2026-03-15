@@ -1,10 +1,17 @@
-import { initializeApp, getApps, cert, type App } from 'firebase-admin/app';
-import { getAuth, type Auth } from 'firebase-admin/auth';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import type { App } from 'firebase-admin/app';
+import type { Auth } from 'firebase-admin/auth';
+import type { Firestore } from 'firebase-admin/firestore';
 
-function getAdminApp(): App {
+let _app: App | null = null;
+
+async function ensureApp(): Promise<App> {
+  if (_app) return _app;
+
+  const { initializeApp, getApps, cert } = await import('firebase-admin/app');
+
   if (getApps().length > 0) {
-    return getApps()[0];
+    _app = getApps()[0];
+    return _app;
   }
 
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
@@ -12,35 +19,24 @@ function getAdminApp(): App {
   const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n');
 
   if (projectId && clientEmail && privateKey) {
-    return initializeApp({
+    _app = initializeApp({
       credential: cert({ projectId, clientEmail, privateKey }),
     });
+  } else {
+    _app = initializeApp({ projectId: projectId || 'demo-albichae' });
   }
 
-  // 환경변수 미설정 시 (빌드 타임, 로컬 에뮬레이터)
-  return initializeApp({ projectId: projectId || 'demo-albichae' });
-}
-
-let _app: App | null = null;
-
-function ensureApp(): App {
-  if (!_app) {
-    _app = getAdminApp();
-  }
   return _app;
 }
 
-// Lazy 초기화 (빌드 타임에 Firebase 초기화 방지)
-export const adminAuth: Auth = new Proxy({} as Auth, {
-  get(_, prop) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (getAuth(ensureApp()) as any)[prop];
-  },
-});
+export async function getAdminAuth(): Promise<Auth> {
+  const app = await ensureApp();
+  const { getAuth } = await import('firebase-admin/auth');
+  return getAuth(app);
+}
 
-export const adminDb: Firestore = new Proxy({} as Firestore, {
-  get(_, prop) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (getFirestore(ensureApp()) as any)[prop];
-  },
-});
+export async function getAdminDb(): Promise<Firestore> {
+  const app = await ensureApp();
+  const { getFirestore } = await import('firebase-admin/firestore');
+  return getFirestore(app);
+}

@@ -1,7 +1,8 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { FortuneResult, FortuneDetailResult } from '@/types';
 
-function fortuneRef(uid: string, memberId: string, dateKey: string) {
+async function fortuneRef(uid: string, memberId: string, dateKey: string) {
+  const adminDb = await getAdminDb();
   return adminDb
     .collection('users').doc(uid)
     .collection('members').doc(memberId)
@@ -14,7 +15,7 @@ export async function getFortuneByDate(
   memberId: string,
   dateKey: string,
 ): Promise<FortuneResult | null> {
-  const doc = await fortuneRef(uid, memberId, dateKey).get();
+  const doc = await (await fortuneRef(uid, memberId, dateKey)).get();
   if (!doc.exists) return null;
   return { ...doc.data(), dateKey, memberId } as FortuneResult;
 }
@@ -25,7 +26,7 @@ export async function saveFortuneResult(
   memberId: string,
   fortune: Omit<FortuneResult, 'memberId'>,
 ): Promise<void> {
-  await fortuneRef(uid, memberId, fortune.dateKey).set({
+  await (await fortuneRef(uid, memberId, fortune.dateKey)).set({
     fortuneLevel: fortune.fortuneLevel,
     fortuneTitle: fortune.fortuneTitle,
     message: fortune.message,
@@ -44,7 +45,7 @@ export async function markFortuneDetailPaid(
   dateKey: string,
   detail: FortuneDetailResult,
 ): Promise<void> {
-  await fortuneRef(uid, memberId, dateKey).update({
+  await (await fortuneRef(uid, memberId, dateKey)).update({
     isPaidDetail: true,
     detailResult: detail,
     paidDetailAt: new Date(),

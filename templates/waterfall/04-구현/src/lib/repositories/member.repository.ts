@@ -1,13 +1,14 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { Member, CreateMemberDTO } from '@/types';
 
-function membersRef(uid: string) {
+async function membersRef(uid: string) {
+  const adminDb = await getAdminDb();
   return adminDb.collection('users').doc(uid).collection('members');
 }
 
 /** 멤버 목록 조회 */
 export async function listMembers(uid: string): Promise<Member[]> {
-  const snapshot = await membersRef(uid).orderBy('createdAt', 'desc').get();
+  const snapshot = await (await membersRef(uid)).orderBy('createdAt', 'desc').get();
   return snapshot.docs.map((doc) => ({
     id: doc.id,
     userId: uid,
@@ -17,7 +18,7 @@ export async function listMembers(uid: string): Promise<Member[]> {
 
 /** 멤버 단건 조회 */
 export async function getMemberById(uid: string, memberId: string): Promise<Member | null> {
-  const doc = await membersRef(uid).doc(memberId).get();
+  const doc = await (await membersRef(uid)).doc(memberId).get();
   if (!doc.exists) return null;
   return { id: doc.id, userId: uid, ...doc.data() } as Member;
 }
@@ -38,14 +39,15 @@ export async function createMember(uid: string, dto: CreateMemberDTO): Promise<M
     updatedAt: now,
   };
 
-  const docRef = await membersRef(uid).add(data);
+  const docRef = await (await membersRef(uid)).add(data);
 
   return { id: docRef.id, userId: uid, ...data } as Member;
 }
 
 /** 멤버 삭제 (연쇄 삭제: sajuResult, fortune, newYearReport) */
 export async function deleteMember(uid: string, memberId: string): Promise<void> {
-  const memberRef = membersRef(uid).doc(memberId);
+  const adminDb = await getAdminDb();
+  const memberRef = (await membersRef(uid)).doc(memberId);
   const batch = adminDb.batch();
 
   // 1. sajuResult/main 삭제

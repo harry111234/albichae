@@ -1,4 +1,4 @@
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { getAdminAuth } from '@/lib/firebase/admin';
 import * as userRepo from '@/lib/repositories/user.repository';
 import * as creditTxRepo from '@/lib/repositories/credit-transaction.repository';
 import { WELCOME_BONUS_CREDIT } from '@/lib/constants/credit';
@@ -9,6 +9,8 @@ import type { AuthResult, User } from '@/types';
  * 카카오 인증 코드로 사용자 정보를 가져오고 Firebase Custom Token 생성
  */
 export async function handleKakaoCallback(code: string, redirectUri: string): Promise<AuthResult> {
+  const adminAuth = await getAdminAuth();
+
   // 1. 카카오 토큰 교환
   const tokenRes = await fetch('https://kauth.kakao.com/oauth/token', {
     method: 'POST',
@@ -76,6 +78,8 @@ export async function handleKakaoCallback(code: string, redirectUri: string): Pr
  * 네이버 로그인 처리
  */
 export async function handleNaverLogin(accessToken: string): Promise<AuthResult> {
+  const adminAuth = await getAdminAuth();
+
   // 네이버 사용자 정보 조회
   const res = await fetch('https://openapi.naver.com/v1/nid/me', {
     headers: { Authorization: `Bearer ${accessToken}` },

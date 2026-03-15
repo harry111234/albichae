@@ -1,4 +1,4 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import * as creditTxRepo from '@/lib/repositories/credit-transaction.repository';
 import { InsufficientCreditError } from '@/lib/utils/errors';
 import { NYANG_EXCHANGE_RATE, MIN_EXCHANGE_NYANG } from '@/lib/constants/credit';
@@ -8,6 +8,7 @@ import type { CreditBalance, ExchangeResult } from '@/types';
  * 크레딧 잔액 조회
  */
 export async function getBalance(uid: string): Promise<CreditBalance> {
+  const adminDb = await getAdminDb();
   const doc = await adminDb.collection('users').doc(uid).get();
   if (!doc.exists) throw new Error('사용자를 찾을 수 없습니다.');
   const data = doc.data()!;
@@ -18,6 +19,7 @@ export async function getBalance(uid: string): Promise<CreditBalance> {
  * 츄르 차감 (Firestore Transaction)
  */
 export async function useCredit(uid: string, amount: number, reason: string): Promise<void> {
+  const adminDb = await getAdminDb();
   const userRef = adminDb.collection('users').doc(uid);
 
   await adminDb.runTransaction(async (tx) => {
@@ -49,6 +51,7 @@ export async function useCredit(uid: string, amount: number, reason: string): Pr
  * 냥 차감 (Firestore Transaction)
  */
 export async function useNyang(uid: string, amount: number, reason: string): Promise<void> {
+  const adminDb = await getAdminDb();
   const userRef = adminDb.collection('users').doc(uid);
 
   await adminDb.runTransaction(async (tx) => {
@@ -79,6 +82,7 @@ export async function useNyang(uid: string, amount: number, reason: string): Pro
  * 크레딧 충전 (결제 완료 시)
  */
 export async function chargeCredit(uid: string, credit: number, nyang: number): Promise<void> {
+  const adminDb = await getAdminDb();
   const userRef = adminDb.collection('users').doc(uid);
 
   await adminDb.runTransaction(async (tx) => {
@@ -123,6 +127,7 @@ export async function chargeCredit(uid: string, credit: number, nyang: number): 
  * 냥 → 츄르 환전 (3냥 = 1츄르)
  */
 export async function exchangeNyang(uid: string): Promise<ExchangeResult> {
+  const adminDb = await getAdminDb();
   const userRef = adminDb.collection('users').doc(uid);
 
   return adminDb.runTransaction(async (tx) => {

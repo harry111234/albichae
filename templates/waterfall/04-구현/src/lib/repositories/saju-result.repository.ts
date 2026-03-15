@@ -1,7 +1,8 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { SajuResult, Pipeline, SajuAnalysis } from '@/types';
 
-function sajuRef(uid: string, memberId: string) {
+async function sajuRef(uid: string, memberId: string) {
+  const adminDb = await getAdminDb();
   return adminDb
     .collection('users').doc(uid)
     .collection('members').doc(memberId)
@@ -10,7 +11,7 @@ function sajuRef(uid: string, memberId: string) {
 
 /** 사주 결과 조회 */
 export async function getSajuResult(uid: string, memberId: string): Promise<SajuResult | null> {
-  const doc = await sajuRef(uid, memberId).get();
+  const doc = await (await sajuRef(uid, memberId)).get();
   if (!doc.exists) return null;
   return { id: doc.id, memberId, userId: uid, ...doc.data() } as SajuResult;
 }
@@ -18,7 +19,7 @@ export async function getSajuResult(uid: string, memberId: string): Promise<Saju
 /** 사주 결과 초기 생성 (pipeline: ready) */
 export async function createSajuResult(uid: string, memberId: string): Promise<void> {
   const now = new Date();
-  await sajuRef(uid, memberId).set({
+  await (await sajuRef(uid, memberId)).set({
     pipeline: {
       status: 'ready',
       startedAt: null,
@@ -58,12 +59,12 @@ export async function updatePipelineStatus(
     updates['pipeline.errorMessage'] = extra?.errorMessage ?? '알 수 없는 오류가 발생했습니다.';
   }
 
-  await sajuRef(uid, memberId).update(updates);
+  await (await sajuRef(uid, memberId)).update(updates);
 }
 
 /** 결제 완료 처리 (isPaid → true) */
 export async function markAsPaid(uid: string, memberId: string): Promise<void> {
-  await sajuRef(uid, memberId).update({
+  await (await sajuRef(uid, memberId)).update({
     isPaid: true,
     paidAt: new Date(),
     updatedAt: new Date(),
