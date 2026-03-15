@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env.local
+    depends_on:
+      - firebase-emulator
+
+  firebase-emulator:
+    image: andreysenov/firebase-tools:latest
+    ports:
+      - "9099:9099"   # Auth
+      - "8080:8080"   # Firestore
+      - "5001:5001"   # Functions
+      - "4000:4000"   # Emulator UI
+    volumes:
+      - ./firebase.json:/home/node/firebase.json
+      - ./firestore.rules:/home/node/firestore.rules
+      - ./firestore.indexes.json:/home/node/firestore.indexes.json
+    command: firebase emulators:start --project demo-albichae
