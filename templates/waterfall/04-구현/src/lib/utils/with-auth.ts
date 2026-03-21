@@ -1,5 +1,4 @@
-import { type NextRequest } from 'next/server';
-import { getAdminAuth } from '@/lib/firebase/admin';
+import { auth } from '@/lib/auth';
 import { errorResponse } from './api-response';
 
 export interface AuthenticatedUser {
@@ -8,41 +7,27 @@ export interface AuthenticatedUser {
   role: string;
 }
 
-export type AuthenticatedRequest = NextRequest & {
-  user: AuthenticatedUser;
-};
-
 /**
  * API Route 인증 미들웨어
- * Firebase ID Token을 검증하고 요청에 사용자 정보를 주입
+ * NextAuth 세션을 검증하고 사용자 정보를 반환
  */
-export async function withAuth(
-  request: NextRequest,
-): Promise<AuthenticatedUser | ReturnType<typeof errorResponse>> {
-  const authHeader = request.headers.get('Authorization');
+export async function withAuth(): Promise<AuthenticatedUser | Response> {
+  const session = await auth();
 
-  if (!authHeader?.startsWith('Bearer ')) {
-    return errorResponse('UNAUTHORIZED', '인증 토큰이 필요합니다.', 401);
+  if (!session?.user?.id) {
+    return errorResponse('UNAUTHORIZED', '인증이 필요합니다.', 401);
   }
 
-  const idToken = authHeader.slice(7);
-
-  try {
-    const adminAuth = await getAdminAuth();
-    const decoded = await adminAuth.verifyIdToken(idToken);
-    return {
-      uid: decoded.uid,
-      email: decoded.email ?? null,
-      role: decoded.role ?? 'USER',
-    };
-  } catch {
-    return errorResponse('UNAUTHORIZED', '유효하지 않은 인증 토큰입니다.', 401);
-  }
+  return {
+    uid: session.user.id,
+    email: session.user.email ?? null,
+    role: (session.user as any).role ?? 'USER',
+  };
 }
 
 /** withAuth 결과가 에러 응답인지 확인 */
 export function isAuthError(
-  result: AuthenticatedUser | ReturnType<typeof errorResponse>,
-): result is ReturnType<typeof errorResponse> {
+  result: AuthenticatedUser | Response,
+): result is Response {
   return result instanceof Response;
 }

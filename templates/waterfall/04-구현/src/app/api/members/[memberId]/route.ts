@@ -1,4 +1,3 @@
-import { NextRequest } from 'next/server';
 import * as memberService from '@/lib/services/member.service';
 import { withAuth, isAuthError } from '@/lib/utils/with-auth';
 import { successResponse, errorResponse } from '@/lib/utils/api-response';
@@ -7,8 +6,8 @@ import { AppError } from '@/lib/utils/errors';
 type Params = { params: Promise<{ memberId: string }> };
 
 /** GET /api/members/:memberId — 멤버 상세 조회 */
-export async function GET(request: NextRequest, { params }: Params) {
-  const authResult = await withAuth(request);
+export async function GET(_request: Request, { params }: Params) {
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {
@@ -25,8 +24,8 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 /** DELETE /api/members/:memberId — 멤버 삭제 */
-export async function DELETE(request: NextRequest, { params }: Params) {
-  const authResult = await withAuth(request);
+export async function DELETE(_request: Request, { params }: Params) {
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {

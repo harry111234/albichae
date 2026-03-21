@@ -1,32 +1,48 @@
-import { getAdminDb } from '@/lib/firebase/admin';
-import type { SajuResult, Pipeline, SajuAnalysis } from '@/types';
+import { db } from '@/lib/db';
+import { sajuResults } from '@/lib/db/schema';
+import { eq, and } from 'drizzle-orm';
+import type { SajuResult, PipelineStatus, SajuAnalysis } from '@/types';
 
-async function sajuRef(uid: string, memberId: string) {
-  const adminDb = await getAdminDb();
-  return adminDb
-    .collection('users').doc(uid)
-    .collection('members').doc(memberId)
-    .collection('sajuResult').doc('main');
+function toSajuResult(row: typeof sajuResults.$inferSelect): SajuResult {
+  return {
+    id: row.id,
+    memberId: row.memberId,
+    userId: row.userId,
+    pipelineStatus: row.pipelineStatus as PipelineStatus,
+    startedAt: row.startedAt,
+    completedAt: row.completedAt,
+    errorMessage: row.errorMessage,
+    retryCount: row.retryCount,
+    isPaid: row.isPaid,
+    paidAt: row.paidAt,
+    result: (row.result as SajuAnalysis) ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }
 
 /** 사주 결과 조회 */
 export async function getSajuResult(uid: string, memberId: string): Promise<SajuResult | null> {
-  const doc = await (await sajuRef(uid, memberId)).get();
-  if (!doc.exists) return null;
-  return { id: doc.id, memberId, userId: uid, ...doc.data() } as SajuResult;
+  const rows = await db
+    .select()
+    .from(sajuResults)
+    .where(and(eq(sajuResults.memberId, memberId), eq(sajuResults.userId, uid)));
+
+  if (rows.length === 0) return null;
+  return toSajuResult(rows[0]);
 }
 
 /** 사주 결과 초기 생성 (pipeline: ready) */
 export async function createSajuResult(uid: string, memberId: string): Promise<void> {
   const now = new Date();
-  await (await sajuRef(uid, memberId)).set({
-    pipeline: {
-      status: 'ready',
-      startedAt: null,
-      completedAt: null,
-      errorMessage: null,
-      retryCount: 0,
-    },
+  await db.insert(sajuResults).values({
+    memberId,
+    userId: uid,
+    pipelineStatus: 'ready',
+    startedAt: null,
+    completedAt: null,
+    errorMessage: null,
+    retryCount: 0,
     isPaid: false,
     paidAt: null,
     result: null,
@@ -39,34 +55,41 @@ export async function createSajuResult(uid: string, memberId: string): Promise<v
 export async function updatePipelineStatus(
   uid: string,
   memberId: string,
-  status: Pipeline['status'],
-  extra?: { errorMessage?: string; result?: SajuAnalysis },
+  status: PipelineStatus,
+  extra?: { errorMessage?: string; result?: SajuAnalysis; retryCount?: number },
 ): Promise<void> {
-  const updates: Record<string, unknown> = {
-    'pipeline.status': status,
-    updatedAt: new Date(),
+  const now = new Date();
+  const updates: Partial<typeof sajuResults.$inferInsert> = {
+    pipelineStatus: status,
+    updatedAt: now,
   };
 
+  if (extra?.retryCount !== undefined) {
+    updates.retryCount = extra.retryCount;
+  }
   if (status === 'computing') {
-    updates['pipeline.startedAt'] = new Date();
-    updates['pipeline.errorMessage'] = null;
+    updates.startedAt = now;
+    updates.errorMessage = null;
   }
   if (status === 'completed') {
-    updates['pipeline.completedAt'] = new Date();
+    updates.completedAt = now;
     if (extra?.result) updates.result = extra.result;
   }
   if (status === 'error') {
-    updates['pipeline.errorMessage'] = extra?.errorMessage ?? '알 수 없는 오류가 발생했습니다.';
+    updates.errorMessage = extra?.errorMessage ?? '알 수 없는 오류가 발생했습니다.';
   }
 
-  await (await sajuRef(uid, memberId)).update(updates);
+  await db
+    .update(sajuResults)
+    .set(updates)
+    .where(and(eq(sajuResults.memberId, memberId), eq(sajuResults.userId, uid)));
 }
 
-/** 결제 완료 처리 (isPaid → true) */
+/** 결제 완료 처리 (isPaid -> true) */
 export async function markAsPaid(uid: string, memberId: string): Promise<void> {
-  await (await sajuRef(uid, memberId)).update({
-    isPaid: true,
-    paidAt: new Date(),
-    updatedAt: new Date(),
-  });
+  const now = new Date();
+  await db
+    .update(sajuResults)
+    .set({ isPaid: true, paidAt: now, updatedAt: now })
+    .where(and(eq(sajuResults.memberId, memberId), eq(sajuResults.userId, uid)));
 }

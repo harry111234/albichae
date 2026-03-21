@@ -10,12 +10,16 @@ export interface Pipeline {
   retryCount: number;
 }
 
-/** 사주 분석 결과 (Firestore: users/{uid}/members/{memberId}/sajuResult/main) */
+/** 사주 분석 결과 */
 export interface SajuResult {
   id: string;
   memberId: string;
   userId: string;
-  pipeline: Pipeline;
+  pipelineStatus: PipelineStatus;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  errorMessage: string | null;
+  retryCount: number;
   isPaid: boolean;
   paidAt: Date | null;
   result: SajuAnalysis | null;

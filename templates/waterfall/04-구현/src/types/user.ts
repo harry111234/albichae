@@ -4,12 +4,12 @@ export type UserRole = 'USER' | 'ADMIN';
 /** OAuth 제공자 */
 export type AuthProvider = 'kakao' | 'naver' | 'google' | 'email';
 
-/** 사용자 (Firestore: users/{uid}) */
+/** 사용자 */
 export interface User {
-  uid: string;
+  id: string;
   email: string | null;
   displayName: string | null;
-  provider: AuthProvider;
+  provider: string | null;
   role: UserRole;
   credit: number;
   creditNyang: number;
@@ -18,19 +18,12 @@ export interface User {
   updatedAt: Date;
 }
 
-/** 인증 결과 */
-export interface AuthResult {
-  customToken: string;
-  isNewUser: boolean;
-  user: Pick<User, 'uid' | 'email' | 'displayName' | 'provider'>;
-}
-
 /** 현재 사용자 정보 (API /auth/me 응답) */
 export interface CurrentUser {
   uid: string;
   email: string | null;
   displayName: string | null;
-  provider: AuthProvider;
+  provider: string | null;
   role: UserRole;
   credit: number;
   creditNyang: number;

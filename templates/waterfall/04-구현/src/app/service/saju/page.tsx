@@ -6,20 +6,18 @@ import { useAuth } from '@/hooks/useAuth';
 import type { MemberWithStatus } from '@/types';
 
 export default function SajuPage() {
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [members, setMembers] = useState<MemberWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
-    fetch('/api/members', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    fetch('/api/members')
       .then((res) => res.json())
       .then((data) => setMembers(data.data ?? []))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [isAuthenticated]);
 
   if (loading) {
     return (

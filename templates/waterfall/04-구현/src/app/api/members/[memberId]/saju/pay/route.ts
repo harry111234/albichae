@@ -1,4 +1,3 @@
-import { NextRequest } from 'next/server';
 import * as sajuService from '@/lib/services/saju.service';
 import { withAuth, isAuthError } from '@/lib/utils/with-auth';
 import { successResponse, errorResponse } from '@/lib/utils/api-response';
@@ -7,8 +6,8 @@ import { AppError } from '@/lib/utils/errors';
 type Params = { params: Promise<{ memberId: string }> };
 
 /** POST /api/members/:memberId/saju/pay — 사주 결과 결제 (1츄르) */
-export async function POST(request: NextRequest, { params }: Params) {
-  const authResult = await withAuth(request);
+export async function POST(_request: Request, { params }: Params) {
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {

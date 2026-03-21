@@ -5,30 +5,30 @@ import { useAuth } from '@/hooks/useAuth';
 import type { CreditPackage, CreditBalance } from '@/types';
 
 export default function PaymentPage() {
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [packages, setPackages] = useState<CreditPackage[]>([]);
   const [balance, setBalance] = useState<CreditBalance | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     Promise.all([
-      fetch('/api/payments/packages', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
-      fetch('/api/credits/balance', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()),
+      fetch('/api/payments/packages').then((r) => r.json()),
+      fetch('/api/credits/balance').then((r) => r.json()),
     ]).then(([pkgData, balData]) => {
       setPackages(pkgData.data ?? []);
       setBalance(balData.data);
       setLoading(false);
     });
-  }, [token]);
+  }, [isAuthenticated]);
 
   const handleCheckout = async (packageId: string) => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     const res = await fetch('/api/payments/checkout', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ packageId, returnUrl: `${window.location.origin}/payment/complete` }),
     });
 
@@ -39,11 +39,10 @@ export default function PaymentPage() {
   };
 
   const handleExchange = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
 
     const res = await fetch('/api/credits/nyang/exchange', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
     });
 
     const data = await res.json();

@@ -26,8 +26,6 @@ export async function createGunghap(uid: string, dto: CreateGunghapDTO): Promise
     member2Id: dto.member2Id,
     member1Name: member1.name,
     member2Name: member2.name,
-    member1Path: `users/${uid}/members/${dto.member1Id}`,
-    member2Path: `users/${uid}/members/${dto.member2Id}`,
   });
 }
 
@@ -46,7 +44,7 @@ export async function payAndUnlock(uid: string, gunghapId: string): Promise<Gung
   if (!gunghap) throw new NotFoundError('궁합 결과');
   if (gunghap.userId !== uid) throw new ForbiddenError();
   if (gunghap.isPaid) throw new ConflictError('이미 결제된 궁합 결과입니다.');
-  if (gunghap.pipeline.status !== 'completed') {
+  if (gunghap.pipelineStatus !== 'completed') {
     throw new ConflictError('궁합 분석이 아직 완료되지 않았습니다.');
   }
 
@@ -79,7 +77,8 @@ export async function deleteGunghap(uid: string, gunghapId: string): Promise<voi
 }
 
 /**
- * AI 궁합 분석 실행 (Cloud Functions에서 호출)
+ * AI 궁합 분석 실행
+ * API route에서 waitUntil()로 비동기 호출됩니다.
  */
 export async function runAnalysis(gunghapId: string): Promise<void> {
   const gunghap = await gunghapRepo.getGunghapById(gunghapId);

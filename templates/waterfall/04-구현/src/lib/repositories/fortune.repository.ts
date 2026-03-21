@@ -1,13 +1,7 @@
-import { getAdminDb } from '@/lib/firebase/admin';
+import { db } from '@/lib/db';
+import { fortunes } from '@/lib/db/schema';
+import { eq, and } from 'drizzle-orm';
 import type { FortuneResult, FortuneDetailResult } from '@/types';
-
-async function fortuneRef(uid: string, memberId: string, dateKey: string) {
-  const adminDb = await getAdminDb();
-  return adminDb
-    .collection('users').doc(uid)
-    .collection('members').doc(memberId)
-    .collection('fortune').doc(dateKey);
-}
 
 /** 일일운세 조회 */
 export async function getFortuneByDate(
@@ -15,9 +9,31 @@ export async function getFortuneByDate(
   memberId: string,
   dateKey: string,
 ): Promise<FortuneResult | null> {
-  const doc = await (await fortuneRef(uid, memberId, dateKey)).get();
-  if (!doc.exists) return null;
-  return { ...doc.data(), dateKey, memberId } as FortuneResult;
+  const rows = await db
+    .select()
+    .from(fortunes)
+    .where(
+      and(
+        eq(fortunes.memberId, memberId),
+        eq(fortunes.dateKey, dateKey),
+        eq(fortunes.userId, uid),
+      ),
+    );
+
+  if (rows.length === 0) return null;
+  const row = rows[0];
+  return {
+    dateKey: row.dateKey,
+    memberId: row.memberId,
+    memberName: row.memberName,
+    fortuneLevel: row.fortuneLevel as FortuneResult['fortuneLevel'],
+    fortuneTitle: row.fortuneTitle as FortuneResult['fortuneTitle'],
+    message: row.message ?? '',
+    isPaidDetail: row.isPaidDetail,
+    detailResult: (row.detailResult as FortuneDetailResult) ?? null,
+    paidDetailAt: row.paidDetailAt,
+    createdAt: row.createdAt,
+  };
 }
 
 /** 일일운세 저장 */
@@ -26,11 +42,14 @@ export async function saveFortuneResult(
   memberId: string,
   fortune: Omit<FortuneResult, 'memberId'>,
 ): Promise<void> {
-  await (await fortuneRef(uid, memberId, fortune.dateKey)).set({
+  await db.insert(fortunes).values({
+    memberId,
+    userId: uid,
+    dateKey: fortune.dateKey,
+    memberName: fortune.memberName,
     fortuneLevel: fortune.fortuneLevel,
     fortuneTitle: fortune.fortuneTitle,
     message: fortune.message,
-    memberName: fortune.memberName,
     isPaidDetail: false,
     detailResult: null,
     paidDetailAt: null,
@@ -45,9 +64,18 @@ export async function markFortuneDetailPaid(
   dateKey: string,
   detail: FortuneDetailResult,
 ): Promise<void> {
-  await (await fortuneRef(uid, memberId, dateKey)).update({
-    isPaidDetail: true,
-    detailResult: detail,
-    paidDetailAt: new Date(),
-  });
+  await db
+    .update(fortunes)
+    .set({
+      isPaidDetail: true,
+      detailResult: detail,
+      paidDetailAt: new Date(),
+    })
+    .where(
+      and(
+        eq(fortunes.memberId, memberId),
+        eq(fortunes.dateKey, dateKey),
+        eq(fortunes.userId, uid),
+      ),
+    );
 }

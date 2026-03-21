@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SessionProvider } from 'next-auth/react';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -15,9 +16,11 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="min-h-screen bg-gradient-to-b from-amber-50 to-white">
-        <main className="mx-auto max-w-lg min-h-screen">
-          {children}
-        </main>
+        <SessionProvider>
+          <main className="mx-auto max-w-lg min-h-screen">
+            {children}
+          </main>
+        </SessionProvider>
       </body>
     </html>
   );

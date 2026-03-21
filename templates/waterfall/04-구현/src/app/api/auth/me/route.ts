@@ -1,10 +1,11 @@
-import { NextRequest } from 'next/server';
+export const dynamic = 'force-dynamic';
+
 import { getCurrentUser } from '@/lib/services/auth.service';
 import { withAuth, isAuthError } from '@/lib/utils/with-auth';
 import { successResponse, errorResponse } from '@/lib/utils/api-response';
 
-export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request);
+export async function GET() {
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     }
 
     return successResponse({
-      uid: user.uid,
+      uid: user.id as string,
       email: user.email,
       displayName: user.displayName,
       provider: user.provider,

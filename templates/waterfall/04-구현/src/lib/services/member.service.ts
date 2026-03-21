@@ -6,6 +6,9 @@ import type { Member, CreateMemberDTO, MemberWithStatus } from '@/types';
 
 /**
  * 멤버 생성 + 사주 결과 초기화 (파이프라인 ready 상태)
+ *
+ * NOTE: AI 사주 분석은 API route에서 waitUntil(sajuService.runAnalysis(...))로
+ * 비동기 실행합니다. 이 서비스에서는 멤버 생성과 초기 사주 결과 문서 생성만 담당합니다.
  */
 export async function createMember(uid: string, dto: CreateMemberDTO): Promise<Member> {
   // 입력 검증
@@ -14,7 +17,7 @@ export async function createMember(uid: string, dto: CreateMemberDTO): Promise<M
   // 멤버 생성
   const member = await memberRepo.createMember(uid, dto);
 
-  // 사주 결과 초기 문서 생성 (pipeline: ready)
+  // 사주 결과 초기 레코드 생성 (pipeline: ready)
   await sajuResultRepo.createSajuResult(uid, member.id);
 
   return member;
@@ -31,7 +34,7 @@ export async function listMembersWithStatus(uid: string): Promise<MemberWithStat
     const saju = await sajuResultRepo.getSajuResult(uid, member.id);
     result.push({
       ...member,
-      pipelineStatus: saju?.pipeline?.status ?? 'ready',
+      pipelineStatus: saju?.pipelineStatus ?? 'ready',
       isPaid: saju?.isPaid ?? false,
     });
   }
@@ -49,7 +52,8 @@ export async function getMember(uid: string, memberId: string): Promise<Member> 
 }
 
 /**
- * 멤버 삭제 (연쇄 삭제 포함)
+ * 멤버 삭제
+ * CASCADE가 연관 데이터(sajuResults, fortunes, newYearReports)를 자동 삭제
  */
 export async function deleteMember(uid: string, memberId: string): Promise<void> {
   const member = await memberRepo.getMemberById(uid, memberId);

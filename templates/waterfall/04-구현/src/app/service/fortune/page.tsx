@@ -7,31 +7,31 @@ import { FORTUNE_LEVEL_COLORS, FORTUNE_LEVEL_BG } from '@/lib/constants/fortune'
 import type { MemberWithStatus, FortuneResult } from '@/types';
 
 export default function FortunePage() {
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [members, setMembers] = useState<MemberWithStatus[]>([]);
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [fortune, setFortune] = useState<FortuneResult | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!token) return;
-    fetch('/api/members', { headers: { Authorization: `Bearer ${token}` } })
+    if (!isAuthenticated) return;
+    fetch('/api/members')
       .then((res) => res.json())
       .then((data) => {
         const list = data.data ?? [];
         setMembers(list);
         if (list.length > 0) setSelectedMemberId(list[0].id);
       });
-  }, [token]);
+  }, [isAuthenticated]);
 
   const fetchFortune = async () => {
-    if (!token || !selectedMemberId) return;
+    if (!isAuthenticated || !selectedMemberId) return;
     setLoading(true);
 
     try {
       const res = await fetch('/api/fortune/daily-senggibokduck', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ memberId: selectedMemberId, today: getTodayKST() }),
       });
       const data = await res.json();
@@ -85,10 +85,10 @@ export default function FortunePage() {
           {!fortune.isPaidDetail && (
             <button
               onClick={async () => {
-                if (!token) return;
+                if (!isAuthenticated) return;
                 const res = await fetch('/api/fortune/daily-senggibokduck/detail', {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ memberId: selectedMemberId, dateKey: fortune.dateKey }),
                 });
                 const data = await res.json();

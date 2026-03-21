@@ -6,17 +6,17 @@ import { useAuth } from '@/hooks/useAuth';
 import type { GunghapResult } from '@/types';
 
 export default function GunghapPage() {
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [list, setList] = useState<GunghapResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) return;
-    fetch('/api/gunghap', { headers: { Authorization: `Bearer ${token}` } })
+    if (!isAuthenticated) return;
+    fetch('/api/gunghap')
       .then((res) => res.json())
       .then((data) => setList(data.data ?? []))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [isAuthenticated]);
 
   if (loading) {
     return (
@@ -59,10 +59,10 @@ export default function GunghapPage() {
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                   item.isPaid ? 'bg-green-50 text-green-700' :
-                  item.pipeline.status === 'completed' ? 'bg-primary-50 text-primary-700' :
+                  item.pipelineStatus === 'completed' ? 'bg-primary-50 text-primary-700' :
                   'bg-gray-50 text-gray-500'
                 }`}>
-                  {item.isPaid ? '✓ 열람완료' : item.pipeline.status === 'completed' ? '1츄르' : item.pipeline.status}
+                  {item.isPaid ? '✓ 열람완료' : item.pipelineStatus === 'completed' ? '1츄르' : item.pipelineStatus}
                 </span>
               </div>
             </Link>

@@ -6,7 +6,7 @@ import { AppError } from '@/lib/utils/errors';
 
 /** POST /api/fortune/daily-senggibokduck — 일일운세 조회 */
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {

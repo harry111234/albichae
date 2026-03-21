@@ -8,11 +8,11 @@
 
 | 항목 | 내용 |
 |------|------|
-| 프로젝트명 | [placeholder: 프로젝트명] |
-| 문서 번호 | RTM-[placeholder: 문서번호] |
-| 버전 | [placeholder: 버전 (예: 1.0.0)] |
-| 작성일 | [placeholder: YYYY-MM-DD] |
-| 작성자 | [placeholder: 작성자명 / 소속] |
+| 프로젝트명 | ALBICHAE (AI 사주/궁합/운세 서비스) |
+| 문서 번호 | RTM-ALBICHAE-v0.1 |
+| 버전 | 0.1 |
+| 작성일 | 2026-03-14 |
+| 작성자 | - |
 
 ---
 
@@ -20,22 +20,21 @@
 
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|-----------|--------|
-| 0.1 | [placeholder] | 초안 작성 | [placeholder] |
-| [placeholder] | [placeholder] | [placeholder] | [placeholder] |
+| 0.1 | 2026-03-14 | 초안 작성 (비즈니스 정책서 기반 요구사항 추적) | - |
 
 ---
 
 ## 1. 목적
 
-요구사항 추적 매트릭스(RTM)는 소프트웨어 개발 전 과정에서 각 요구사항이 설계, 구현, 테스트 단계에 올바르게 반영되었는지를 추적하기 위한 문서이다.
+요구사항 추적 매트릭스(RTM)는 ALBICHAE 서비스 개발 전 과정에서 각 요구사항이 설계, 구현, 테스트 단계에 올바르게 반영되었는지를 추적하기 위한 문서이다.
 
 본 문서의 목적은 다음과 같다:
 
-- **완전성 보장**: 모든 요구사항이 설계, 구현, 테스트에 빠짐없이 반영되었는지 확인한다.
+- **완전성 보장**: 소셜 로그인, 멤버 관리, 사주/궁합/운세 분석, 포인트/결제 등 모든 요구사항이 설계, 구현, 테스트에 빠짐없이 반영되었는지 확인한다.
 - **일관성 유지**: 요구사항 변경 시 영향 받는 설계, 코드, 테스트를 신속히 파악한다.
 - **진행률 관리**: 요구사항별 구현 및 테스트 진행 상태를 한눈에 파악한다.
 - **품질 확인**: 테스트 커버리지를 통해 품질 수준을 정량적으로 측정한다.
-- **변경 영향 분석**: 요구사항 변경 시 영향 범위를 파악하여 리스크를 관리한다.
+- **변경 영향 분석**: 비즈니스 정책(BP-AUTH, BP-PAY, BP-SAJU 등) 변경 시 영향 범위를 파악하여 리스크를 관리한다.
 
 ---
 
@@ -49,14 +48,37 @@
    NFR-ID
 ```
 
-| 추적 대상 | 문서/산출물 | ID 체계 |
-|-----------|------------|---------|
-| 기능 요구사항 | 요구사항 명세서 (SRS) | FR-XXX |
-| 비기능 요구사항 | 요구사항 명세서 (SRS) | NFR-XXX |
-| 유스케이스 | 유스케이스 명세서 (UCS) | UC-XXX |
-| 설계 문서 | 상세 설계서 | DD-XXX |
-| 구현 모듈 | 소스 코드 | 모듈명/클래스명 |
-| 테스트케이스 | 테스트 명세서 | TC-XXX |
+| 추적 대상 | 문서/산출물 | ID 체계 | ALBICHAE 적용 |
+|-----------|------------|---------|---------------|
+| 기능 요구사항 | 요구사항 명세서 (SRS) | FR-XXX | FR-001 ~ FR-008 |
+| 비기능 요구사항 | 요구사항 명세서 (SRS) | NFR-XXX | NFR-001 ~ NFR-008 |
+| 유스케이스 | 유스케이스 명세서 (UCS) | UC-XXX | UC-001 ~ UC-011 |
+| 설계 문서 | 시스템/상세 설계서 | DD-XXX | DD-001 ~ DD-005 |
+| 구현 모듈 | 소스 코드 (Next.js + NextAuth + PostgreSQL/Drizzle ORM) | 모듈명 | auth, member, saju, gunghap, fortune, credit, payment |
+| 테스트케이스 | 테스트 명세서 | TC-XXX-YY | TC-001-xx ~ TC-008-xx |
+
+### 설계 문서 참조 목록
+
+| 설계 문서 ID | 문서명 | 설명 |
+|-------------|--------|------|
+| DD-001 | 시스템 아키텍처 설계서 | Next.js 14+ App Router + NextAuth + PostgreSQL/Drizzle ORM + AI 파이프라인 |
+| DD-002 | 데이터베이스 설계서 | PostgreSQL 스키마 설계 (Drizzle ORM) (users, members, sajuResults, gunghapResults, fortunes, payments) |
+| DD-003 | API 설계서 | REST API 엔드포인트 설계 (/api/auth, /api/members, /api/saju, /api/gunghap, /api/fortune, /api/credits, /api/payments) |
+| DD-004 | 화면 설계서 | 화면 흐름 및 UI 컴포넌트 설계 (/auth, /service/saju, /service/gunghap, /service/fortune, /payment) |
+| DD-005 | AI 파이프라인 설계서 | 사주/궁합 AI 분석 비동기 처리 파이프라인 (ready → computing → completed/error) |
+
+### 비즈니스 정책 ↔ 요구사항 연결
+
+| 비즈니스 정책 ID | 정책명 | 관련 요구사항 |
+|-----------------|--------|--------------|
+| BP-AUTH | 인증/권한 정책 | FR-001 |
+| BP-PAY | 과금/결제 정책 | FR-007, FR-008 |
+| BP-CONTENT | 콘텐츠 접근/해금 정책 | FR-003, FR-004, FR-005, FR-006 |
+| BP-SAJU | 사주 입력 데이터 정책 | FR-002, FR-003 |
+| BP-PIPELINE | AI 분석 파이프라인 정책 | FR-003, FR-004 |
+| BP-FORTUNE | 운세 정책 | FR-005, FR-006 |
+| BP-RESET | 데이터 리셋/날짜 변경 정책 | FR-005 |
+| BP-ERROR | 오프라인/에러 처리 정책 | NFR-006, NFR-008 |
 
 ---
 
@@ -89,14 +111,14 @@
 
 | 요구사항 ID | 요구사항명 | 우선순위 | 유스케이스 | 설계 문서 참조 | 구현 참조 (모듈/클래스) | 테스트케이스 ID | 요구사항 상태 | 설계 상태 | 구현 상태 | 테스트 상태 | 비고 |
 |------------|-----------|----------|-----------|---------------|----------------------|---------------|-------------|-----------|-----------|-----------|------|
-| FR-001 | 회원가입 | P1 | UC-001 | DD-001, DD-002 | auth/SignupService, auth/EmailVerification | TC-001-01 ~ TC-001-06, TC-SEC-001 | 승인 | 완료 | 진행중 | 미착수 | 이메일 인증 포함 |
-| FR-002 | 로그인/로그아웃 | P1 | UC-002 | DD-001, DD-003 | auth/LoginService, auth/TokenService | TC-002-01 ~ TC-002-10, TC-SEC-003 | 승인 | 완료 | 진행중 | 미착수 | 소셜 로그인 포함 |
-| FR-003 | 프로필 관리 | P2 | UC-003, UC-004, UC-005 | DD-004 | user/ProfileService, user/UserController | TC-003-01 ~ TC-003-05 | 승인 | 진행중 | 미착수 | 미착수 | |
-| FR-004 | 역할/권한 관리 | P1 | UC-012, UC-013 | DD-005 | auth/RoleService, auth/PermissionGuard | TC-004-01 ~ TC-004-08, TC-AUTH-001 ~ TC-AUTH-005 | 승인 | 진행중 | 미착수 | 미착수 | RBAC |
-| FR-005 | 게시글 관리 | P1 | UC-006 ~ UC-009 | DD-006, DD-007 | post/PostService, post/PostController, storage/FileService | TC-006-01 ~ TC-006-15 | 승인 | 완료 | 미착수 | 미착수 | CRUD + 파일 첨부 |
-| FR-006 | 통합 검색 | P2 | UC-010 | DD-008 | search/SearchService, search/SearchIndex | TC-010-01 ~ TC-010-06 | 승인 | 미착수 | 미착수 | 미착수 | |
-| FR-007 | 알림 | P2 | UC-011 | DD-009, DD-010 | notification/NotificationService, notification/EmailSender | TC-011-01 ~ TC-011-08 | 초안 | 미착수 | 미착수 | 미착수 | In-App + Email + Push |
-| [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] |
+| FR-001 | 소셜 로그인 | P1 | UC-001 | DD-001, DD-003, DD-004 | auth/SocialLoginService, auth/NextAuthProvider, auth/KakaoOAuth, auth/NaverOAuth | TC-001-01 ~ TC-001-08 | 초안 | 미착수 | 미착수 | 미착수 | 카카오/네이버/Google/이메일 4종, NextAuth 기반. BP-AUTH-001, BP-AUTH-002 |
+| FR-002 | 멤버 관리 | P1 | UC-002, UC-003, UC-004 | DD-002, DD-003, DD-004 | member/MemberService, member/MemberController, member/BirthDataValidator | TC-002-01 ~ TC-002-12 | 초안 | 미착수 | 미착수 | 미착수 | 멤버 CRUD, 생년월일시 입력, 양력/음력 변환, 야자시 판별. BP-SAJU-001 ~ BP-SAJU-006 |
+| FR-003 | 사주 분석 | P1 | UC-005 | DD-001, DD-002, DD-003, DD-005 | saju/SajuAnalysisService, saju/SajuResultController, saju/AIPipeline | TC-003-01 ~ TC-003-08 | 초안 | 미착수 | 미착수 | 미착수 | AI 비동기 분석, 상태 전이(ready→computing→completed/error), 1츄르 결제 후 열람. BP-PIPELINE-001, BP-CONTENT-001 |
+| FR-004 | 궁합 분석 | P1 | UC-006, UC-007 | DD-001, DD-002, DD-003, DD-005 | gunghap/GunghapService, gunghap/GunghapController, gunghap/AIPipeline | TC-004-01 ~ TC-004-10 | 초안 | 미착수 | 미착수 | 미착수 | 두 멤버 간 궁합 분석, AI 비동기 처리, 1츄르 결제 후 열람. BP-PIPELINE-001, BP-CONTENT-001 |
+| FR-005 | 일일운세 | P1 | UC-008 | DD-002, DD-003, DD-004 | fortune/DailyFortuneService, fortune/SenggibokduckEngine, fortune/FortuneController | TC-005-01 ~ TC-005-08 | 초안 | 미착수 | 미착수 | 미착수 | 생기복덕법 8단계, 기본 무료/상세 1냥, 매일 00:00 KST 리셋. BP-FORTUNE-001, BP-RESET-001 |
+| FR-006 | 신년운세 | P2 | UC-009 | DD-002, DD-003, DD-004, DD-005 | fortune/NewYearFortuneService, fortune/NewYearReportController | TC-006-01 ~ TC-006-06 | 초안 | 미착수 | 미착수 | 미착수 | 2026년 신년운세, 츄르 차감 결제. BP-FORTUNE-002 |
+| FR-007 | 포인트 시스템 (츄르/냥) | P1 | UC-010, UC-011 | DD-002, DD-003 | credit/CreditService, credit/NyangExchangeService, credit/CreditController | TC-007-01 ~ TC-007-10 | 초안 | 미착수 | 미착수 | 미착수 | 츄르(유료)/냥(보너스) 이중 포인트, 3냥=1츄르 환전, 가입 시 1츄르 지급. BP-PAY-001, BP-PAY-005 |
+| FR-008 | 결제 | P1 | UC-010 | DD-002, DD-003, DD-004 | payment/PaymentService, payment/PGIntegration, payment/PaymentController | TC-008-01 ~ TC-008-10 | 초안 | 미착수 | 미착수 | 미착수 | PG사 연동, 츄르 패키지 구매, 이중 결제 방지, 환불 정책(7일 이내). BP-PAY-002 ~ BP-PAY-004 |
 
 ---
 
@@ -104,18 +126,14 @@
 
 | 요구사항 ID | 요구사항명 | 분류 | 우선순위 | 설계 문서 참조 | 구현 참조 (모듈/설정) | 테스트케이스 ID | 요구사항 상태 | 구현 상태 | 테스트 상태 | 비고 |
 |------------|-----------|------|----------|---------------|---------------------|---------------|-------------|-----------|-----------|------|
-| NFR-001 | API 응답시간 | 성능 | P1 | DD-PERF-001 | infra/LoadBalancer, cache/CacheConfig | TC-PERF-001 ~ TC-PERF-003 | 승인 | 미착수 | 미착수 | 부하 테스트 필요 |
-| NFR-002 | 동시 사용자 | 성능 | P1 | DD-PERF-001 | infra/AutoScaling | TC-PERF-004 ~ TC-PERF-005 | 승인 | 미착수 | 미착수 | |
-| NFR-003 | 처리량 | 성능 | P1 | DD-PERF-001 | infra/QueueConfig | TC-PERF-006 | 승인 | 미착수 | 미착수 | |
-| NFR-004 | 인증/인가 | 보안 | P1 | DD-SEC-001 | auth/JwtService, auth/RbacGuard | TC-SEC-001 ~ TC-SEC-010 | 승인 | 진행중 | 미착수 | |
-| NFR-005 | 데이터 암호화 | 보안 | P1 | DD-SEC-002 | infra/TlsConfig, crypto/EncryptionService | TC-SEC-011 ~ TC-SEC-015 | 승인 | 미착수 | 미착수 | TLS + AES-256 |
-| NFR-006 | 감사 로깅 | 보안 | P1 | DD-SEC-003 | logging/AuditLogger, logging/AuditInterceptor | TC-LOG-001 ~ TC-LOG-005 | 승인 | 미착수 | 미착수 | |
-| NFR-007 | 업타임 목표 | 가용성 | P1 | DD-INFRA-001 | infra/HealthCheck, infra/MonitoringConfig | TC-HA-001 ~ TC-HA-003 | 승인 | 미착수 | 미착수 | 99.9% 목표 |
-| NFR-008 | 장애 복구 | 가용성 | P1 | DD-INFRA-002 | infra/BackupConfig, infra/FailoverConfig | TC-HA-004 ~ TC-HA-006 | 승인 | 미착수 | 미착수 | RTO/RPO |
-| NFR-009 | 확장 전략 | 확장성 | P2 | DD-INFRA-003 | infra/ScalingPolicy | TC-SCALE-001 ~ TC-SCALE-003 | 초안 | 미착수 | 미착수 | |
-| NFR-010 | 브라우저 호환 | 호환성 | P1 | DD-UI-001 | frontend/BrowserPolyfills | TC-COMPAT-001 ~ TC-COMPAT-010 | 승인 | 미착수 | 미착수 | |
-| NFR-011 | 코드 품질 | 유지보수성 | P2 | DD-DEV-001 | ci/QualityGate, ci/LintConfig | TC-QUAL-001 ~ TC-QUAL-003 | 초안 | 진행중 | 미착수 | |
-| [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] | [placeholder] |
+| NFR-001 | API 응답시간 (P95 < 500ms) | 성능 | P1 | DD-001, DD-003 | infra/VercelEdge, cache/QueryCache | TC-PERF-001 ~ TC-PERF-003 | 초안 | 미착수 | 미착수 | Next.js Edge Runtime + PostgreSQL 쿼리 캐싱 전략 |
+| NFR-002 | 동시 사용자 (1,000 CCU) | 성능 | P1 | DD-001 | infra/VercelScaling, infra/NeonConcurrency | TC-PERF-004 ~ TC-PERF-006 | 초안 | 미착수 | 미착수 | Vercel Serverless + Neon PostgreSQL 자동 확장 |
+| NFR-003 | NextAuth 인증 보안 | 보안 | P1 | DD-001, DD-003 | auth/NextAuthProvider, auth/SessionValidator, middleware/AuthMiddleware | TC-SEC-001 ~ TC-SEC-005 | 초안 | 미착수 | 미착수 | NextAuth 세션 토큰 검증, JWT 인증, 세션 관리. BP-AUTH-002 |
+| NFR-004 | 데이터 암호화 (TLS 1.3) | 보안 | P1 | DD-001 | infra/TlsConfig, infra/VercelSSL | TC-SEC-006 ~ TC-SEC-008 | 초안 | 미착수 | 미착수 | 전송 중 TLS 1.3, PostgreSQL 저장 시 자동 암호화 |
+| NFR-005 | 감사 로깅 | 보안 | P2 | DD-001, DD-003 | logging/AuditLogger, logging/ApiRequestLogger | TC-LOG-001 ~ TC-LOG-004 | 초안 | 미착수 | 미착수 | 결제/포인트 변동/멤버 삭제 등 주요 이벤트 로깅 |
+| NFR-006 | 가용성 (99.9%) | 가용성 | P1 | DD-001 | infra/VercelHA, infra/NeonReplication, infra/HealthCheck | TC-HA-001 ~ TC-HA-003 | 초안 | 미착수 | 미착수 | Vercel + Neon PostgreSQL 기반 고가용성, 에러 재시도 3회(지수 백오프). BP-ERROR-001 |
+| NFR-007 | AI 분석 응답시간 (< 30초) | 성능 | P1 | DD-005 | saju/AIPipeline, gunghap/AIPipeline, infra/AITimeout | TC-PERF-007 ~ TC-PERF-009 | 초안 | 미착수 | 미착수 | AI 비동기 분석 30초 내 완료, 로딩 UI 표시. BP-PIPELINE-001 |
+| NFR-008 | 결제 안정성 | 안정성 | P1 | DD-003 | payment/PGIntegration, payment/PaymentStateManager, payment/DuplicateGuard | TC-PAY-001 ~ TC-PAY-005 | 초안 | 미착수 | 미착수 | 이중 결제 방지, 결제 중 오류 시 상태 보존, 비동기 결과 확인. BP-ERROR-002, BP-PAY-003 |
 
 ---
 
@@ -125,40 +143,40 @@
 
 | 지표 | 수치 | 비율 | 목표 |
 |------|------|------|------|
-| 총 기능 요구사항 수 | [placeholder: e.g., 7] | - | - |
-| 승인된 요구사항 | [placeholder: e.g., 6] | [placeholder: e.g., 85.7%] | 100% |
-| 유스케이스 매핑 완료 | [placeholder: e.g., 7] | [placeholder: e.g., 100%] | 100% |
-| 설계 매핑 완료 | [placeholder: e.g., 4] | [placeholder: e.g., 57.1%] | 100% |
-| 구현 완료 | [placeholder: e.g., 0] | [placeholder: e.g., 0%] | 100% |
-| 테스트 매핑 완료 | [placeholder: e.g., 7] | [placeholder: e.g., 100%] | 100% |
-| 테스트 실행 완료 | [placeholder: e.g., 0] | [placeholder: e.g., 0%] | 100% |
+| 총 기능 요구사항 수 | 8 | - | - |
+| 초안 상태 요구사항 | 8 | 100% | 승인 100% |
+| 유스케이스 매핑 완료 | 8 | 100% | 100% |
+| 설계 문서 매핑 완료 | 0 | 0% | 100% |
+| 구현 완료 | 0 | 0% | 100% |
+| 테스트 ID 매핑 완료 | 8 | 100% | 100% |
+| 테스트 실행 완료 | 0 | 0% | 100% |
 
 ### 6.2 비기능 요구사항 커버리지
 
 | 지표 | 수치 | 비율 | 목표 |
 |------|------|------|------|
-| 총 비기능 요구사항 수 | [placeholder: e.g., 11] | - | - |
-| 승인된 요구사항 | [placeholder: e.g., 9] | [placeholder: e.g., 81.8%] | 100% |
-| 설계 매핑 완료 | [placeholder: e.g., 3] | [placeholder: e.g., 27.3%] | 100% |
-| 구현 완료 | [placeholder: e.g., 1] | [placeholder: e.g., 9.1%] | 100% |
-| 테스트 매핑 완료 | [placeholder: e.g., 11] | [placeholder: e.g., 100%] | 100% |
-| 테스트 실행 완료 | [placeholder: e.g., 0] | [placeholder: e.g., 0%] | 100% |
+| 총 비기능 요구사항 수 | 8 | - | - |
+| 초안 상태 요구사항 | 8 | 100% | 승인 100% |
+| 설계 문서 매핑 완료 | 0 | 0% | 100% |
+| 구현 완료 | 0 | 0% | 100% |
+| 테스트 ID 매핑 완료 | 8 | 100% | 100% |
+| 테스트 실행 완료 | 0 | 0% | 100% |
 
 ### 6.3 우선순위별 커버리지
 
 | 우선순위 | 총 요구사항 | 설계 완료 | 구현 완료 | 테스트 완료 |
 |----------|-----------|-----------|-----------|-----------|
-| P1 필수 | [placeholder: e.g., 12] | [placeholder: e.g., 5 (41.7%)] | [placeholder: e.g., 0 (0%)] | [placeholder: e.g., 0 (0%)] |
-| P2 권장 | [placeholder: e.g., 5] | [placeholder: e.g., 1 (20.0%)] | [placeholder: e.g., 0 (0%)] | [placeholder: e.g., 0 (0%)] |
-| P3 선택 | [placeholder: e.g., 1] | [placeholder: e.g., 0 (0%)] | [placeholder: e.g., 0 (0%)] | [placeholder: e.g., 0 (0%)] |
+| P1 필수 | 14 | 0 (0%) | 0 (0%) | 0 (0%) |
+| P2 권장 | 2 | 0 (0%) | 0 (0%) | 0 (0%) |
 
 ### 6.4 전체 진행률 차트
 
 ```
-설계 매핑률:  [=========>                    ] [placeholder]%
-구현 매핑률:  [====>                         ] [placeholder]%
-테스트 매핑률: [==========================>   ] [placeholder]%
-테스트 통과률: [>                             ] [placeholder]%
+요구사항 승인률: [>                             ]  0% (0/16 승인, 16 초안)
+설계 매핑률:    [>                             ]  0%
+구현 매핑률:    [>                             ]  0%
+테스트 매핑률:  [=============================>] 100% (TC ID 부여 완료)
+테스트 통과률:  [>                             ]  0%
 ```
 
 ---
@@ -167,55 +185,110 @@
 
 ### 7.1 미매핑 항목 목록
 
+현재 요구사항 분석 단계(Phase 1)이므로, 모든 요구사항의 설계/구현/테스트 단계가 미착수 상태이다. 아래는 다음 단계 진입 시 우선적으로 매핑해야 할 항목을 정리한 것이다.
+
 | 요구사항 ID | 요구사항명 | 미매핑 단계 | 사유 | 담당자 | 목표 해결일 |
 |------------|-----------|-----------|------|--------|-----------|
-| [placeholder] | [placeholder] | [placeholder: 설계 / 구현 / 테스트] | [placeholder] | [placeholder] | [placeholder] |
+| FR-001 | 소셜 로그인 | 설계 | Phase 2 시작 시 DD-001, DD-003에 상세 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-002 | 멤버 관리 | 설계 | Phase 2 시작 시 DD-002, DD-003에 PostgreSQL 스키마(Drizzle ORM) 및 API 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-003 | 사주 분석 | 설계 | Phase 2 시작 시 DD-005에 AI 파이프라인 상세 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-004 | 궁합 분석 | 설계 | Phase 2 시작 시 DD-005에 AI 파이프라인 상세 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-005 | 일일운세 | 설계 | Phase 2 시작 시 DD-002에 생기복덕법 데이터 구조 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-006 | 신년운세 | 설계 | Phase 2 시작 시 DD-002, DD-005에 신년운세 분석 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-007 | 포인트 시스템 (츄르/냥) | 설계 | Phase 2 시작 시 DD-002에 credit/credit_nyang 필드 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| FR-008 | 결제 | 설계 | Phase 2 시작 시 DD-003에 PG 연동 API 설계 반영 예정 | 설계자 | Phase 2 시작일 |
+| NFR-001 ~ NFR-008 | 전체 비기능 요구사항 | 설계 | Phase 2 시작 시 DD-001에 인프라/보안/성능 아키텍처 반영 예정 | 설계자 | Phase 2 시작일 |
 
 ### 7.2 미매핑 항목 관리 규칙
 
 1. **주간 점검**: 매주 프로젝트 회의에서 미매핑 항목을 검토하고, 해결 계획을 수립한다.
-2. **자동 알림**: 미매핑 항목이 목표 해결일을 초과한 경우, 프로젝트 관리자에게 자동 알림을 발송한다.
+2. **자동 알림**: 미매핑 항목이 목표 해결일을 초과한 경우, 프로젝트 관리자에게 알림을 발송한다.
 3. **에스컬레이션**: 2주 이상 미해결 상태인 미매핑 항목은 프로젝트 관리자에게 에스컬레이션한다.
-4. **P1 요구사항 우선**: P1(필수) 요구사항의 미매핑 항목은 최우선으로 해결한다.
-5. **변경 연동**: 요구사항 변경(추가/수정/삭제) 시 RTM을 동시에 갱신하며, 영향 받는 설계/구현/테스트를 식별한다.
+4. **P1 요구사항 우선**: P1(필수) 요구사항의 미매핑 항목은 최우선으로 해결한다. ALBICHAE의 경우 소셜 로그인(FR-001), 멤버 관리(FR-002), 사주 분석(FR-003), 결제(FR-008)가 P1 핵심이다.
+5. **변경 연동**: 비즈니스 정책(BP-AUTH, BP-PAY 등) 변경 시 RTM을 동시에 갱신하며, 영향 받는 설계/구현/테스트를 식별한다.
 6. **품질 게이트**: 설계 완료율 100%, 구현 완료율 100%, 테스트 매핑률 100%가 되어야 해당 단계를 통과할 수 있다.
 
 ### 7.3 매핑률 목표 기준
 
 | 단계 전환 | 설계 매핑률 | 구현 매핑률 | 테스트 매핑률 |
 |-----------|-----------|-----------|-------------|
-| 요구사항 → 설계 단계 진입 | 100% (P1) | - | - |
-| 설계 → 구현 단계 진입 | 100% | - | 100% (TC ID 부여) |
-| 구현 → 테스트 단계 진입 | 100% | 100% (P1) | 100% |
-| 테스트 → 배포 승인 | 100% | 100% | 100% (통과) |
+| 요구사항 → 설계 단계 진입 (G1) | 100% (P1) | - | - |
+| 설계 → 구현 단계 진입 (G2→G3) | 100% | - | 100% (TC ID 부여) |
+| 구현 → 테스트 단계 진입 (G4) | 100% | 100% (P1) | 100% |
+| 테스트 → 배포 승인 (G5) | 100% | 100% | 100% (통과) |
 
 ---
 
-## 8. RTM 갱신 절차
+## 8. 테스트케이스 ID 상세 매핑
 
-### 8.1 갱신 주기
+Phase 5(테스트) 단계에서 테스트케이스 문서 작성 시 아래 ID 체계에 따라 상세 케이스를 도출한다.
+
+### 8.1 기능 테스트케이스 매핑 계획
+
+| TC 그룹 | 요구사항 | 계획 테스트 항목 | 예상 TC 수 |
+|---------|---------|-----------------|-----------|
+| TC-001-xx | FR-001 소셜 로그인 | 카카오 로그인 성공/실패, 네이버 로그인 성공/실패, Google 로그인 성공/실패, 이메일 로그인 성공/실패, 신규 가입 시 1츄르 지급, 비로그인 리다이렉트, 세션 만료 처리, OAuth 콜백 에러 | 8 |
+| TC-002-xx | FR-002 멤버 관리 | 멤버 생성(양력), 멤버 생성(음력), 멤버 생성(윤달), 시간 모름 처리, 야자시 적용/미적용, 12지지 시간 선택, 유효하지 않은 음력 날짜, 범위 밖 날짜(1900 이전), 멤버 목록 조회, 멤버 삭제(연관 데이터 삭제), 저장 확인 모달, 이름 공백 trim | 12 |
+| TC-003-xx | FR-003 사주 분석 | AI 분석 시작(ready→computing), 분석 완료(completed), 분석 실패(error) 재시도, 미결제 상태 결과 접근 차단, 1츄르 결제 후 열람, 결제 완료 후 재열람(무료), 분석 상태별 UI 표시, 분석 로딩 인디케이터 | 8 |
+| TC-004-xx | FR-004 궁합 분석 | 궁합 멤버 2인 선택, AI 궁합 분석 시작, 분석 완료 후 결제, 결제 후 결과 열람, 본인 외 궁합 삭제 시도(403), 분석 실패 재시도, 동일 멤버 궁합 방지, 미결제 접근 차단, 궁합 목록 조회, 궁합 삭제(연관 데이터) | 10 |
+| TC-005-xx | FR-005 일일운세 | 멤버 선택 후 운세 조회, 생기복덕 8단계 결과 표시, 기본 운세 무료 확인, 상세 운세 1냥 결제, 00:00 KST 리셋 확인, 멤버 미등록 시 추가 안내, dateKey 형식 검증, KST 시간대 처리 | 8 |
+| TC-006-xx | FR-006 신년운세 | 신년운세 결제 확인 API, 신년운세 생성, 결제 후 열람, 미결제 접근 차단, 2026년 기준 결과 표시, 멤버 선택 | 6 |
+| TC-007-xx | FR-007 포인트 시스템 | 츄르 잔액 조회, 냥 잔액 조회, 가입 시 1츄르 지급 확인, 냥→츄르 환전(3냥→1츄르), 3냥 미만 환전 시도(실패), 환전 후 잔액 정합성, 츄르 사용 시 차감, 냥 사용 시 차감, 츄르 유효기간(1년), 포인트 동시성 제어 | 10 |
+| TC-008-xx | FR-008 결제 | 츄르 패키지 목록 표시, 패키지 선택 후 PG 결제, 결제 완료 시 츄르+보너스+냥 충전, 결제 실패 처리, 이중 결제 방지, 결제 중 네트워크 오류 처리, 결제 버튼 비활성화, 환불(7일 이내/미사용), 환불 불가(사용 후), BEST 태그 표시 | 10 |
+
+### 8.2 비기능 테스트케이스 매핑 계획
+
+| TC 그룹 | 요구사항 | 계획 테스트 항목 | 예상 TC 수 |
+|---------|---------|-----------------|-----------|
+| TC-PERF-001 ~ 003 | NFR-001 API 응답시간 | 주요 API P95 응답시간 측정, 캐시 적용 전/후 비교, Edge Runtime 성능 | 3 |
+| TC-PERF-004 ~ 006 | NFR-002 동시 사용자 | 1,000 CCU 부하 테스트, PostgreSQL 동시 읽기/쓰기, Vercel 함수 동시 실행 | 3 |
+| TC-SEC-001 ~ 005 | NFR-003 NextAuth 인증 보안 | 세션 토큰 검증, 만료 토큰 거부, 위조 토큰 거부, 비인증 API 접근 차단, RBAC 권한 검증 | 5 |
+| TC-SEC-006 ~ 008 | NFR-004 데이터 암호화 | TLS 1.3 적용 확인, HTTP→HTTPS 리다이렉트, 민감 데이터 전송 암호화 | 3 |
+| TC-LOG-001 ~ 004 | NFR-005 감사 로깅 | 결제 이벤트 로깅, 포인트 변동 로깅, 멤버 삭제 로깅, 로그인/로그아웃 로깅 | 4 |
+| TC-HA-001 ~ 003 | NFR-006 가용성 | 99.9% 가용성 시뮬레이션, 헬스체크 엔드포인트, API 재시도(3회 지수 백오프) | 3 |
+| TC-PERF-007 ~ 009 | NFR-007 AI 분석 응답시간 | 사주 분석 30초 내 완료, 궁합 분석 30초 내 완료, 타임아웃 시 error 상태 전이 | 3 |
+| TC-PAY-001 ~ 005 | NFR-008 결제 안정성 | 이중 결제 방지 검증, 결제 중 오류 상태 보존, 비동기 결제 결과 확인, 결제 버튼 비활성화, PG 장애 시 처리 | 5 |
+
+---
+
+## 9. RTM 갱신 절차
+
+### 9.1 갱신 주기
 
 | 이벤트 | 갱신 항목 | 담당자 |
 |--------|----------|--------|
 | 요구사항 추가/변경/삭제 | 요구사항 ID, 상태 열 갱신 | PM / BA |
+| 비즈니스 정책(BP-xxx) 변경 | 관련 FR/NFR 매핑 확인 및 갱신 | PM / BA |
 | 유스케이스 작성/변경 | UC 매핑 열 갱신 | BA |
-| 설계 문서 작성/변경 | 설계 문서 참조 열 갱신 | 설계자 |
+| 설계 문서 작성/변경 | 설계 문서 참조 열, 설계 상태 갱신 | 설계자 |
 | 코드 구현 완료 | 구현 참조 열, 구현 상태 갱신 | 개발자 |
 | 테스트케이스 작성 | 테스트케이스 ID 열 갱신 | QA |
 | 테스트 실행 완료 | 테스트 상태 갱신 | QA |
-| 정기 점검 (주간) | 전체 커버리지 요약 갱신 | PM |
+| 정기 점검 (주간) | 전체 커버리지 요약(6장) 갱신 | PM |
 
-### 8.2 변경 영향 분석 체크리스트
+### 9.2 변경 영향 분석 체크리스트
 
-요구사항 변경 시 다음 항목을 점검한다:
+요구사항 또는 비즈니스 정책 변경 시 다음 항목을 점검한다:
 
 - [ ] 변경된 요구사항의 RTM 상태 업데이트
-- [ ] 관련 유스케이스 영향 확인 및 갱신 여부 판단
-- [ ] 관련 설계 문서 영향 확인 및 갱신 여부 판단
-- [ ] 관련 구현 모듈 영향 확인 및 수정 범위 산정
-- [ ] 관련 테스트케이스 영향 확인 및 추가/수정 여부 판단
-- [ ] 연관 요구사항(의존성)에 대한 파급 효과 확인
-- [ ] 커버리지 요약 재계산
+- [ ] 관련 비즈니스 정책(BP-xxx) 영향 확인
+- [ ] 관련 유스케이스(UC-xxx) 영향 확인 및 갱신 여부 판단
+- [ ] 관련 설계 문서(DD-xxx) 영향 확인 및 갱신 여부 판단
+- [ ] 관련 구현 모듈(auth, member, saju, gunghap, fortune, credit, payment) 영향 확인 및 수정 범위 산정
+- [ ] 관련 테스트케이스(TC-xxx-yy) 영향 확인 및 추가/수정 여부 판단
+- [ ] 연관 요구사항(의존성)에 대한 파급 효과 확인 (예: BP-PAY 변경 시 FR-003, FR-004, FR-005, FR-006, FR-007, FR-008 모두 영향)
+- [ ] 커버리지 요약(6장) 재계산
+
+### 9.3 ALBICHAE 특이 변경 시나리오
+
+| 변경 시나리오 | 영향 받는 요구사항 | 영향 범위 |
+|-------------|------------------|----------|
+| 츄르/냥 가격 정책 변경 | FR-003, FR-004, FR-005, FR-006, FR-007, FR-008 | 과금 로직, 결제 UI, 테스트 데이터 |
+| AI 모델 변경 | FR-003, FR-004, FR-006, NFR-007 | AI 파이프라인, 응답시간, 결과 포맷 |
+| 소셜 로그인 공급자 추가/제거 | FR-001 | 인증 모듈, 로그인 UI |
+| 생기복덕법 알고리즘 변경 | FR-005 | 운세 엔진, 결과 표시, 테스트 기대값 |
+| PostgreSQL 스키마 변경 (Drizzle ORM) | FR-002 ~ FR-008 전체 | 데이터 계층, API 응답, 마이그레이션 |
+| 환불 정책 변경 | FR-008 | 결제 모듈, 관리자 기능 |
 
 ---
 
@@ -223,14 +296,18 @@
 
 | 산출물 | ID 형식 | 예시 | 설명 |
 |--------|---------|------|------|
-| 기능 요구사항 | FR-XXX | FR-001 | 기능 요구사항 순번 |
-| 비기능 요구사항 | NFR-XXX | NFR-001 | 비기능 요구사항 순번 |
-| 유스케이스 | UC-XXX | UC-001 | 유스케이스 순번 |
-| 설계 문서 | DD-XXX | DD-001 | 상세 설계 문서 순번 |
-| 설계 문서 (분류별) | DD-{분류}-XXX | DD-SEC-001 | 분류: SEC(보안), PERF(성능), INFRA(인프라), UI, DEV |
-| 테스트케이스 | TC-XXX-YY | TC-001-01 | 관련 FR/UC 번호-순번 |
-| 테스트케이스 (분류별) | TC-{분류}-XXX | TC-SEC-001 | 분류: SEC, PERF, HA, SCALE, COMPAT, QUAL, AUTH, LOG |
+| 기능 요구사항 | FR-XXX | FR-001 | 기능 요구사항 순번 (001~008) |
+| 비기능 요구사항 | NFR-XXX | NFR-001 | 비기능 요구사항 순번 (001~008) |
+| 유스케이스 | UC-XXX | UC-001 | 유스케이스 순번 (001~011) |
+| 설계 문서 | DD-XXX | DD-001 | 상세 설계 문서 순번 (001~005) |
+| 테스트케이스 (기능) | TC-XXX-YY | TC-001-01 | 관련 FR 번호-순번 |
+| 테스트케이스 (성능) | TC-PERF-XXX | TC-PERF-001 | 성능 테스트 순번 |
+| 테스트케이스 (보안) | TC-SEC-XXX | TC-SEC-001 | 보안 테스트 순번 |
+| 테스트케이스 (가용성) | TC-HA-XXX | TC-HA-001 | 고가용성 테스트 순번 |
+| 테스트케이스 (감사) | TC-LOG-XXX | TC-LOG-001 | 감사 로깅 테스트 순번 |
+| 테스트케이스 (결제) | TC-PAY-XXX | TC-PAY-001 | 결제 안정성 테스트 순번 |
+| 비즈니스 정책 | BP-{분류} | BP-AUTH | 비즈니스 정책서 참조 ID |
 
 ---
 
-> **본 문서는 프로젝트 전 생명주기에 걸쳐 유지되며, 요구사항 또는 산출물 변경 시 반드시 동시에 갱신한다.**
+> **본 문서는 프로젝트 전 생명주기에 걸쳐 유지되며, 요구사항 또는 비즈니스 정책 변경 시 반드시 동시에 갱신한다.**

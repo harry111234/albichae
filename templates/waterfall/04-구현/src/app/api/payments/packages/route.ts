@@ -1,11 +1,12 @@
-import { NextRequest } from 'next/server';
+export const dynamic = 'force-dynamic';
+
 import * as paymentService from '@/lib/services/payment.service';
 import { withAuth, isAuthError } from '@/lib/utils/with-auth';
 import { successResponse, errorResponse } from '@/lib/utils/api-response';
 
 /** GET /api/payments/packages — 츄르 패키지 목록 */
-export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request);
+export async function GET() {
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {

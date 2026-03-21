@@ -7,7 +7,7 @@ import type { Gender, CalendarType } from '@/types';
 
 export default function NewMemberPage() {
   const router = useRouter();
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -23,7 +23,7 @@ export default function NewMemberPage() {
   });
 
   const handleSubmit = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setSubmitting(true);
 
     try {
@@ -31,7 +31,6 @@ export default function NewMemberPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...form,

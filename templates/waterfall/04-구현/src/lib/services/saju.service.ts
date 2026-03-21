@@ -7,6 +7,8 @@ import { NotFoundError, ConflictError } from '@/lib/utils/errors';
 import { CONTENT_PRICES } from '@/lib/constants/credit';
 import type { SajuResult, SajuStatusResponse, SajuAnalysis } from '@/types';
 
+const MAX_RETRIES = 3;
+
 /**
  * 사주 분석 상태 조회
  */
@@ -19,9 +21,9 @@ export async function getStatus(uid: string, memberId: string): Promise<SajuStat
   return {
     memberId,
     memberName: member.name,
-    pipelineStatus: saju?.pipeline?.status ?? 'ready',
+    pipelineStatus: saju?.pipelineStatus ?? 'ready',
     isPaid: saju?.isPaid ?? false,
-    errorMessage: saju?.pipeline?.errorMessage ?? null,
+    errorMessage: saju?.errorMessage ?? null,
   };
 }
 
@@ -33,7 +35,7 @@ export async function payAndUnlock(uid: string, memberId: string): Promise<SajuR
   if (!saju) throw new NotFoundError('사주 결과');
 
   if (saju.isPaid) throw new ConflictError('이미 결제된 사주 결과입니다.');
-  if (saju.pipeline.status !== 'completed') {
+  if (saju.pipelineStatus !== 'completed') {
     throw new ConflictError('사주 분석이 아직 완료되지 않았습니다.');
   }
 
@@ -58,7 +60,8 @@ export async function getResult(uid: string, memberId: string): Promise<SajuResu
 }
 
 /**
- * AI 사주 분석 실행 (Cloud Functions에서 호출)
+ * AI 사주 분석 실행
+ * API route에서 waitUntil()로 비동기 호출됩니다.
  */
 export async function runAnalysis(uid: string, memberId: string): Promise<void> {
   const member = await memberRepo.getMemberById(uid, memberId);
@@ -77,6 +80,18 @@ export async function runAnalysis(uid: string, memberId: string): Promise<void> 
     await sajuResultRepo.updatePipelineStatus(uid, memberId, 'completed', { result });
   } catch (error) {
     const message = error instanceof Error ? error.message : '알 수 없는 오류';
-    await sajuResultRepo.updatePipelineStatus(uid, memberId, 'error', { errorMessage: message });
+
+    // 재시도 로직
+    const saju = await sajuResultRepo.getSajuResult(uid, memberId);
+    const retryCount = saju?.retryCount ?? 0;
+
+    if (retryCount < MAX_RETRIES) {
+      await sajuResultRepo.updatePipelineStatus(uid, memberId, 'ready', {
+        errorMessage: `재시도 ${retryCount + 1}/${MAX_RETRIES}: ${message}`,
+        retryCount: retryCount + 1,
+      });
+    } else {
+      await sajuResultRepo.updatePipelineStatus(uid, memberId, 'error', { errorMessage: message });
+    }
   }
 }

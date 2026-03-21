@@ -6,7 +6,7 @@ import { AppError } from '@/lib/utils/errors';
 
 /** POST /api/payments/checkout — 결제 체크아웃 생성 */
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth();
   if (isAuthError(authResult)) return authResult;
 
   try {

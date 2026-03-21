@@ -1,5 +1,6 @@
-import { getAdminDb } from '@/lib/firebase/admin';
-import * as creditTxRepo from '@/lib/repositories/credit-transaction.repository';
+import { db, dbPool } from '@/lib/db';
+import { users, creditTransactions } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
 import { InsufficientCreditError } from '@/lib/utils/errors';
 import { NYANG_EXCHANGE_RATE, MIN_EXCHANGE_NYANG } from '@/lib/constants/credit';
 import type { CreditBalance, ExchangeResult } from '@/types';
@@ -8,34 +9,38 @@ import type { CreditBalance, ExchangeResult } from '@/types';
  * 크레딧 잔액 조회
  */
 export async function getBalance(uid: string): Promise<CreditBalance> {
-  const adminDb = await getAdminDb();
-  const doc = await adminDb.collection('users').doc(uid).get();
-  if (!doc.exists) throw new Error('사용자를 찾을 수 없습니다.');
-  const data = doc.data()!;
-  return { credit: data.credit ?? 0, creditNyang: data.creditNyang ?? 0 };
+  const [user] = await db.select({
+    credit: users.credit,
+    creditNyang: users.creditNyang,
+  }).from(users).where(eq(users.id, uid));
+
+  if (!user) throw new Error('사용자를 찾을 수 없습니다.');
+  return { credit: user.credit, creditNyang: user.creditNyang };
 }
 
 /**
- * 츄르 차감 (Firestore Transaction)
+ * 츄르 차감 (SQL Transaction)
  */
 export async function useCredit(uid: string, amount: number, reason: string): Promise<void> {
-  const adminDb = await getAdminDb();
-  const userRef = adminDb.collection('users').doc(uid);
+  await dbPool.transaction(async (tx) => {
+    const [user] = await tx.select({
+      credit: users.credit,
+    }).from(users).where(eq(users.id, uid));
 
-  await adminDb.runTransaction(async (tx) => {
-    const doc = await tx.get(userRef);
-    if (!doc.exists) throw new Error('사용자를 찾을 수 없습니다.');
+    if (!user) throw new Error('사용자를 찾을 수 없습니다.');
 
-    const currentCredit = doc.data()!.credit ?? 0;
+    const currentCredit = user.credit;
     if (currentCredit < amount) {
       throw new InsufficientCreditError('츄르');
     }
 
     const newCredit = currentCredit - amount;
-    tx.update(userRef, { credit: newCredit, updatedAt: new Date() });
+    await tx.update(users).set({
+      credit: newCredit,
+      updatedAt: new Date(),
+    }).where(eq(users.id, uid));
 
-    // 거래 내역은 트랜잭션 후 기록
-    await creditTxRepo.recordTransaction({
+    await tx.insert(creditTransactions).values({
       userId: uid,
       type: 'use',
       creditType: 'churr',
@@ -48,25 +53,28 @@ export async function useCredit(uid: string, amount: number, reason: string): Pr
 }
 
 /**
- * 냥 차감 (Firestore Transaction)
+ * 냥 차감 (SQL Transaction)
  */
 export async function useNyang(uid: string, amount: number, reason: string): Promise<void> {
-  const adminDb = await getAdminDb();
-  const userRef = adminDb.collection('users').doc(uid);
+  await dbPool.transaction(async (tx) => {
+    const [user] = await tx.select({
+      creditNyang: users.creditNyang,
+    }).from(users).where(eq(users.id, uid));
 
-  await adminDb.runTransaction(async (tx) => {
-    const doc = await tx.get(userRef);
-    if (!doc.exists) throw new Error('사용자를 찾을 수 없습니다.');
+    if (!user) throw new Error('사용자를 찾을 수 없습니다.');
 
-    const currentNyang = doc.data()!.creditNyang ?? 0;
+    const currentNyang = user.creditNyang;
     if (currentNyang < amount) {
       throw new InsufficientCreditError('냥');
     }
 
     const newNyang = currentNyang - amount;
-    tx.update(userRef, { creditNyang: newNyang, updatedAt: new Date() });
+    await tx.update(users).set({
+      creditNyang: newNyang,
+      updatedAt: new Date(),
+    }).where(eq(users.id, uid));
 
-    await creditTxRepo.recordTransaction({
+    await tx.insert(creditTransactions).values({
       userId: uid,
       type: 'use',
       creditType: 'nyang',
@@ -82,61 +90,63 @@ export async function useNyang(uid: string, amount: number, reason: string): Pro
  * 크레딧 충전 (결제 완료 시)
  */
 export async function chargeCredit(uid: string, credit: number, nyang: number): Promise<void> {
-  const adminDb = await getAdminDb();
-  const userRef = adminDb.collection('users').doc(uid);
+  await dbPool.transaction(async (tx) => {
+    const [user] = await tx.select({
+      credit: users.credit,
+      creditNyang: users.creditNyang,
+    }).from(users).where(eq(users.id, uid));
 
-  await adminDb.runTransaction(async (tx) => {
-    const doc = await tx.get(userRef);
-    if (!doc.exists) throw new Error('사용자를 찾을 수 없습니다.');
+    if (!user) throw new Error('사용자를 찾을 수 없습니다.');
 
-    const data = doc.data()!;
-    const newCredit = (data.credit ?? 0) + credit;
-    const newNyang = (data.creditNyang ?? 0) + nyang;
+    const newCredit = user.credit + credit;
+    const newNyang = user.creditNyang + nyang;
 
-    tx.update(userRef, { credit: newCredit, creditNyang: newNyang, updatedAt: new Date() });
+    await tx.update(users).set({
+      credit: newCredit,
+      creditNyang: newNyang,
+      updatedAt: new Date(),
+    }).where(eq(users.id, uid));
+
+    if (credit > 0) {
+      await tx.insert(creditTransactions).values({
+        userId: uid,
+        type: 'charge',
+        creditType: 'churr',
+        amount: credit,
+        balanceBefore: user.credit,
+        balanceAfter: newCredit,
+        reason: '츄르 충전',
+      });
+    }
+
+    if (nyang > 0) {
+      await tx.insert(creditTransactions).values({
+        userId: uid,
+        type: 'charge',
+        creditType: 'nyang',
+        amount: nyang,
+        balanceBefore: user.creditNyang,
+        balanceAfter: newNyang,
+        reason: '냥 보너스',
+      });
+    }
   });
-
-  if (credit > 0) {
-    const balance = await getBalance(uid);
-    await creditTxRepo.recordTransaction({
-      userId: uid,
-      type: 'charge',
-      creditType: 'churr',
-      amount: credit,
-      balanceBefore: balance.credit - credit,
-      balanceAfter: balance.credit,
-      reason: '츄르 충전',
-    });
-  }
-
-  if (nyang > 0) {
-    const balance = await getBalance(uid);
-    await creditTxRepo.recordTransaction({
-      userId: uid,
-      type: 'charge',
-      creditType: 'nyang',
-      amount: nyang,
-      balanceBefore: balance.creditNyang - nyang,
-      balanceAfter: balance.creditNyang,
-      reason: '냥 보너스',
-    });
-  }
 }
 
 /**
  * 냥 → 츄르 환전 (3냥 = 1츄르)
  */
 export async function exchangeNyang(uid: string): Promise<ExchangeResult> {
-  const adminDb = await getAdminDb();
-  const userRef = adminDb.collection('users').doc(uid);
+  return dbPool.transaction(async (tx) => {
+    const [user] = await tx.select({
+      credit: users.credit,
+      creditNyang: users.creditNyang,
+    }).from(users).where(eq(users.id, uid));
 
-  return adminDb.runTransaction(async (tx) => {
-    const doc = await tx.get(userRef);
-    if (!doc.exists) throw new Error('사용자를 찾을 수 없습니다.');
+    if (!user) throw new Error('사용자를 찾을 수 없습니다.');
 
-    const data = doc.data()!;
-    const currentNyang = data.creditNyang ?? 0;
-    const currentCredit = data.credit ?? 0;
+    const currentNyang = user.creditNyang;
+    const currentCredit = user.credit;
 
     if (currentNyang < MIN_EXCHANGE_NYANG) {
       throw new InsufficientCreditError(`냥 (${MIN_EXCHANGE_NYANG}냥 이상 필요)`);
@@ -146,23 +156,14 @@ export async function exchangeNyang(uid: string): Promise<ExchangeResult> {
     const remainingNyang = currentNyang % NYANG_EXCHANGE_RATE;
     const newCredit = currentCredit + exchangeCount;
 
-    tx.update(userRef, {
+    await tx.update(users).set({
       credit: newCredit,
       creditNyang: remainingNyang,
       updatedAt: new Date(),
-    });
+    }).where(eq(users.id, uid));
 
-    // 거래 내역 기록 (트랜잭션 후)
-    const result: ExchangeResult = {
-      exchangedCredit: exchangeCount,
-      remainingNyang,
-      creditBefore: currentCredit,
-      creditAfter: newCredit,
-      nyangBefore: currentNyang,
-      nyangAfter: remainingNyang,
-    };
-
-    await creditTxRepo.recordTransaction({
+    // 냥 차감 기록
+    await tx.insert(creditTransactions).values({
       userId: uid,
       type: 'exchange',
       creditType: 'nyang',
@@ -172,7 +173,8 @@ export async function exchangeNyang(uid: string): Promise<ExchangeResult> {
       reason: `${exchangeCount}츄르로 환전`,
     });
 
-    await creditTxRepo.recordTransaction({
+    // 츄르 충전 기록
+    await tx.insert(creditTransactions).values({
       userId: uid,
       type: 'exchange',
       creditType: 'churr',
@@ -182,6 +184,13 @@ export async function exchangeNyang(uid: string): Promise<ExchangeResult> {
       reason: `${currentNyang - remainingNyang}냥에서 환전`,
     });
 
-    return result;
+    return {
+      exchangedCredit: exchangeCount,
+      remainingNyang,
+      creditBefore: currentCredit,
+      creditAfter: newCredit,
+      nyangBefore: currentNyang,
+      nyangAfter: remainingNyang,
+    };
   });
 }

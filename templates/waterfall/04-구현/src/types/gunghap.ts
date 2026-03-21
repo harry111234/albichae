@@ -1,6 +1,6 @@
-import type { Pipeline, PipelineStatus } from './saju';
+import type { PipelineStatus } from './saju';
 
-/** 궁합 분석 결과 (Firestore: gunghap/{gunghapId}) */
+/** 궁합 분석 결과 */
 export interface GunghapResult {
   id: string;
   userId: string;
@@ -8,9 +8,11 @@ export interface GunghapResult {
   member2Id: string;
   member1Name: string;
   member2Name: string;
-  member1Path: string;
-  member2Path: string;
-  pipeline: Pipeline;
+  pipelineStatus: PipelineStatus;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  errorMessage: string | null;
+  retryCount: number;
   isPaid: boolean;
   paidAt: Date | null;
   result: GunghapAnalysis | null;
@@ -20,7 +22,7 @@ export interface GunghapResult {
 
 /** AI 궁합 분석 결과 */
 export interface GunghapAnalysis {
-  overallScore: number; // 0-100
+  overallScore: number;
   compatibility: {
     personality: { score: number; description: string };
     emotion: { score: number; description: string };
