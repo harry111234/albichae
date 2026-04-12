@@ -1,7 +1,11 @@
-import { neon, Pool } from '@neondatabase/serverless';
+import { neon, neonConfig, Pool } from '@neondatabase/serverless';
 import { drizzle as drizzleHttp } from 'drizzle-orm/neon-http';
 import { drizzle as drizzlePool } from 'drizzle-orm/neon-serverless';
+import ws from 'ws';
 import * as schema from './schema';
+
+// WebSocket is required for Pool driver in Node.js (local dev)
+neonConfig.webSocketConstructor = ws;
 
 type HttpDB = ReturnType<typeof drizzleHttp<typeof schema>>;
 type PoolDB = ReturnType<typeof drizzlePool<typeof schema>>;
